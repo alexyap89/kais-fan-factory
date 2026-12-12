@@ -15,3 +15,5 @@ jobs:
         run: node --test test/
       - name: Content lint
         run: node tools/lint.js
+      - name: Gear mesh check
+        run: node tools/meshcheck.js

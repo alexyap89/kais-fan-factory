@@ -556,39 +556,47 @@ export class Game {
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      // hit a placed gear? -> remove top gear
-      for (let i = 0; i < pegs.length; i++) {
-        const px = layout.pegXs[i];
-        for (let gi = pegs[i].gears.length - 1; gi >= 0; gi--) {
-          const r = layout.radii[i][gi];
-          if ((x - px) ** 2 + (y - layout.y) ** 2 < (r + 8) ** 2) {
-            pegs[i].gears.splice(gi, 1);
-            this.audio.click();
-            updateReadout();
-            return;
-          }
-        }
-      }
-      // hit an empty(ish) peg? -> place selected
-      if (selectedTeeth == null) return;
-      for (let i = 0; i < pegs.length; i++) {
-        const px = layout.pegXs[i];
-        const rTop = layout.radii[i].length ? Math.max(...layout.radii[i]) : 26;
-        if (Math.abs(x - px) < rTop + 14 && Math.abs(y - layout.y) < rTop + 20) {
-          if (pegs[i].gears.length === 0) {
-            pegs[i].gears.push(selectedTeeth);
-            this.audio.place();
-          } else if (pegs[i].gears.length === 1 && level.allowStack) {
-            pegs[i].gears.push(selectedTeeth);
-            this.audio.place();
-          } else {
-            this.audio.error();
-            this.toast('One gear per peg on this level!');
-          }
+      // hit a drawn gear? -> remove it (most recently placed first)
+      for (let k = layout.nodes.length - 1; k >= 0; k--) {
+        const n = layout.nodes[k];
+        if (n.gi < 0) continue;
+        const rr = n.r + 10;
+        if ((x - n.x) ** 2 + (y - n.y) ** 2 < rr * rr) {
+          pegs[n.peg].gears.splice(n.gi, 1);
+          this.audio.click();
           updateReadout();
           return;
         }
       }
+      // hit a peg? -> place selected. Zones can overlap (big gear beside an
+      // empty peg), so pick the CLOSEST matching peg, and if that one cannot
+      // accept a gear, fall back to the nearest peg that can.
+      if (selectedTeeth == null) return;
+      const canAccept = (i) => pegs[i].gears.length === 0 || (pegs[i].gears.length === 1 && level.allowStack);
+      let best = null;
+      for (let i = 0; i < pegs.length; i++) {
+        const zone = layout.pegZones[i];
+        const dx = Math.abs(x - zone.x);
+        const dy = Math.abs(y - layout.y);
+        if (dx < zone.r + 14 && dy < zone.r + 22) {
+          const d = dx + dy * 0.5;
+          if (!best || d < best.d) best = { i, d };
+        }
+      }
+      if (!best) return;
+      let target = best.i;
+      if (!canAccept(target)) {
+        const alt = pegs.findIndex((p, i) => canAccept(i));
+        if (alt < 0) {
+          this.audio.error();
+          this.toast('One gear per peg on this level!');
+          return;
+        }
+        target = alt;
+      }
+      pegs[target].gears.push(selectedTeeth);
+      this.audio.place();
+      updateReadout();
     });
 
     function currentTrain() { return gearTrain(pegs); }
@@ -713,6 +721,8 @@ export class Game {
         omegas: t.ok ? t.omegas : null,
         selectedTeeth,
       });
+      this._gearLayout = layout; // debug handle for smoke tests
+      this._gearPegs = pegs;
       this.raf = requestAnimationFrame(frame);
     };
     this.raf = requestAnimationFrame(frame);

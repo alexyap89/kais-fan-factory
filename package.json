@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/",
-    "lint": "node tools/lint.js"
+    "lint": "node tools/lint.js",
+    "meshcheck": "node tools/meshcheck.js"
   },
   "license": "MIT"
 }
