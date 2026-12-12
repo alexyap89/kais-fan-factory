@@ -19,6 +19,16 @@ export const FACTS = {
   efficiency: 'Engineers measure efficiency: how much air you get per watt. A big slow fan can be 3x more efficient than a small fast one.',
   cfm: ' Americans count air in CFM — cubic feet per minute. We count in cubic metres. A strong home fan moves about 30 m³ of air every minute!',
   windmill: 'Windmills and wind turbines are fans running backwards — the wind spins them and they make electricity.',
+// Safety and efficiency facts
+  safety_fingers: 'Never put anything inside a fan while it is spinning — blades can cut fingers. Always unplug before cleaning.',
+  safety_hair: 'Long hair, loose sleeves, and strings are dangerous near spinning fans. Tie hair back and keep clothing away from blades.',
+  safety_children: 'Kids should never operate a fan alone. Ask a grown-up before touching the plug or the cage.',
+  safety_cage: 'The cage (grille) is a safety feature, not decoration. It keeps fingers, hair, and toys out of the blades.',
+  efficiency_blades: 'More blades = more air at the same speed, but also more drag. 5 blades is the sweet spot for most fans.',
+  efficiency_size: 'A fan twice as wide sweeps 4x the area. Big and slow moves more air per watt than small and fast.',
+  efficiency_power: 'Fan law #3: power grows with the CUBE of speed. Doubling speed = 8x power. Slow fans are cheap to run.',
+  efficiency_pitch: 'Steep blade angle pushes more air but the motor works harder. Flat blades push almost nothing.',
+  efficiency_noise: 'Noise comes from blades slapping air. Big slow fans are quiet; small fast fans are whiry and loud.',
 };
 
 // Levels. type: 'build' (assembly + tune), 'gear' (build a train to hit target),
@@ -27,17 +37,17 @@ export const LEVELS = [
   // ---------------- Chapter 1: Build ----------------
   {
     id: 'c1-l1', chapter: 1, type: 'build', title: 'First Fan',
-    brief: 'Kai wants a fan for his desk. Build one: base, motor, blades, cage. Then try the speed!',
+    brief: 'Kai wants a fan for his desk. Build one: base, motor, blades, cage. Then find the speed that moves the most air!',
     assembly: ['base', 'motor', 'blades', 'cage'],
     fixed: { diameterCm: 30, blades: 3, pitchDeg: 20 },
     motorRpm: 900,
     speedSlider: { min: 600, max: 1400 },
     stars: [
-      { flowMin: 0.25 },
-      { flowMin: 0.4 },
+      { flowMin: 0.3 },
+      { flowMin: 0.45 },
       { flowMin: 0.55 },
     ],
-    factAfter: 'base',
+    factAfter: 'safety_cage',
   },
   {
     id: 'c1-l2', chapter: 1, type: 'build', title: 'Bigger Breeze',
@@ -46,12 +56,13 @@ export const LEVELS = [
     fixed: { diameterCm: 40, blades: 5, pitchDeg: 25 },
     motorRpm: 1200,
     speedSlider: { min: 300, max: 1500 },
+    bladeSlider: { min: 3, max: 7 },
     stars: [
       { flowMin: 1.0, powerMax: 90 },
       { flowMin: 1.4, powerMax: 70 },
       { flowMin: 1.7, powerMax: 55 },
     ],
-    factAfter: 'flowSize',
+    factAfter: 'efficiency_blades',
   },
   {
     id: 'c1-l3', chapter: 1, type: 'build', title: 'Pitch Perfect',
@@ -59,6 +70,7 @@ export const LEVELS = [
     assembly: ['base', 'motor', 'blades', 'cage'],
     fixed: { diameterCm: 40, blades: 5 },
     pitchSlider: { min: 10, max: 40 },
+    bladeSlider: { min: 3, max: 7 },
     motorRpm: 1100,
     stars: [
       { flowMin: 1.2, powerMax: 80 },
@@ -73,6 +85,7 @@ export const LEVELS = [
     assembly: ['base', 'motor', 'blades', 'cage'],
     fixed: { diameterCm: 40, blades: 5 },
     pitchSlider: { min: 10, max: 40 },
+    bladeSlider: { min: 3, max: 7 },
     motorRpm: 800,
     speedSlider: { min: 200, max: 1400 },
     stars: [
