@@ -9,6 +9,7 @@ import {
 import { LEVELS, FACTS, SHOP, CHAPTERS } from '../data/content.js';
 import { FanAudio } from './audio.js';
 import { drawFan, drawGearTrain, drawWindmill, WindParticles } from './render.js';
+import { TyphoonSandbox } from './typhoon.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -70,6 +71,7 @@ export class Game {
       const idx = LEVELS.findIndex((l) => l.id === m[1]);
       if (idx >= 0) return this.showLevel(idx);
     }
+    if (hash === '#/typhoon') return this.showTyphoon();
     if (hash === '#/sandbox') return this.showSandbox();
     if (hash === '#/shop') return this.showShop();
     return this.showHome();
@@ -189,6 +191,7 @@ export class Game {
       <button class="big-btn ${sandboxUnlocked(this.save) ? '' : 'locked'}" id="sandbox-btn">
         🌀 Sandbox ${sandboxUnlocked(this.save) ? '' : '(3⭐ to unlock)'}
       </button>
+      <button class="big-btn" id="typhoon-btn" style="background:#ff6b35">🌪️ Typhoon</button>
     </div>`;
 
     wrap.innerHTML = html;
@@ -216,6 +219,40 @@ export class Game {
       if (!sandboxUnlocked(this.save)) { this.audio.error(); this.toast('Earn 3 stars to open the Sandbox!'); return; }
       this.audio.click(); this.go('#/sandbox');
     };
+    $('#typhoon-btn', wrap).onclick = () => { this.audio.click(); this.go('#/typhoon'); };
+  }
+
+  // ----------------------------------------------------------- typhoon ----
+
+  showTyphoon() {
+    this.header('Typhoon Sandbox');
+    const wrap = document.createElement('main');
+    wrap.className = 'level';
+    wrap.innerHTML = `
+      <p class="brief">Place fans and watch the wind blow things away! Tap anywhere to drop a fan. Different fan types cycle automatically — small, medium, large, turbo. Heavier objects (cars, houses) need more wind.</p>
+      <div class="stage-wrap" style="height:70vh"><canvas id="typhoon-canvas"></canvas></div>
+      <div class="level-actions">
+        <button class="big-btn secondary" id="clear-btn">🗑️ Clear All Fans</button>
+        <button class="big-btn secondary" id="reset-btn">🔄 Reset Objects</button>
+      </div>`;
+    this.app.appendChild(wrap);
+
+    const canvas = $('#typhoon-canvas', wrap);
+    const sandbox = new TyphoonSandbox(canvas, this.audio);
+
+    $('#clear-btn', wrap).onclick = () => {
+      sandbox.fans = [];
+      this.audio.click();
+      this.toast('All fans cleared');
+    };
+    $('#reset-btn', wrap).onclick = () => {
+      sandbox.objects = [];
+      sandbox.spawnObjects();
+      this.audio.click();
+      this.toast('Objects reset');
+    };
+
+    this.screen = () => { sandbox.destroy(); this.audio.stopFan(); };
   }
 
   // ------------------------------------------------------------- shop ----
