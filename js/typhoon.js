@@ -1,27 +1,173 @@
-// Kai's Fan Factory — Typhoon Sandbox. Place fans, watch the wind blow things away.
-// Physics-lite: objects have mass, wind drag, and tumble. Emoji sprites, no assets.
+// Kai's Fan Factory — Typhoon Sandbox, one-dimensional edition.
+// ONE fan on the left, two sliders (speed + size), wind blows straight right.
+// Wind speed = real blade tip speed (π·D·RPM/60), so the readouts stay honest.
+// Objects have masses; light things fly, heavy things creep.
+
+import { fanPhysics } from './engine.js';
 
 const TAU = Math.PI * 2;
+
+const OBJECTS = [
+  { emoji: '🎈', mass: 0.3, size: 26, name: 'balloon' },
+  { emoji: '🐈', mass: 8, size: 28, name: 'cat' },
+  { emoji: '🐕', mass: 12, size: 30, name: 'dog' },
+  { emoji: '📦', mass: 15, size: 30, name: 'box' },
+  { emoji: '🪑', mass: 20, size: 30, name: 'chair' },
+  { emoji: '🚲', mass: 25, size: 32, name: 'bicycle' },
+  { emoji: '🧍', mass: 80, size: 34, name: 'person' },
+  { emoji: '🌳', mass: 200, size: 40, name: 'tree' },
+  { emoji: '🚗', mass: 1200, size: 38, name: 'car' },
+  { emoji: '🏠', mass: 5000, size: 48, name: 'house' },
+];
 
 export class TyphoonSandbox {
   constructor(canvas, audio) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.audio = audio;
-    this.fans = [];
+    this.fan = { x: 54, rpm: 1000, diameterCm: 40, blades: 5, pitchDeg: 25, angle: 0 };
     this.objects = [];
     this.particles = [];
-    this.selectedFanType = 0;
-    this.windStrength = 0;
+    this.gone = 0;
+    this.windy = 0; // current wind in m/s (blade tip speed)
     this.time = 0;
     this.lastTime = performance.now();
     this.resize();
-    window.addEventListener('resize', () => this.resize());
-    canvas.addEventListener('pointerdown', (e) => this.onTap(e));
-    this.spawnObjects();
+    this._onResize = () => this.resize();
+    window.addEventListener('resize', this._onResize);
+    this.resetObjects();
     this.loop = this.loop.bind(this);
-    requestAnimationFrame(this.loop);
+    this.raf = requestAnimationFrame(this.loop);
   }
+
+  // ---- controls called from the UI ----
+
+  setSpeed(rpm) { this.fan.rpm = rpm; }
+
+  setSize(cm) { this.fan.diameterCm = cm; }
+
+  resetObjects() {
+    this.objects = [];
+    this.gone = 0;
+    const slots = OBJECTS.length;
+    for (let i = 0; i < slots; i++) {
+      const t = OBJECTS[i];
+      this.objects.push({
+        ...t,
+        x: this.w * (0.3 + 0.64 * (i / (slots - 1))) + (Math.random() - 0.5) * 12,
+        y: this.groundY() - t.size * 0.45,
+        vx: 0, vy: 0, angle: 0, va: 0, gone: false, onGround: true,
+      });
+    }
+  }
+
+  // ---- physics ----
+
+  groundY() { return this.h * 0.88; }
+
+  // Real fan physics — same engine the levels use: tip speed m/s, power W.
+  fanPhysicsNow() {
+    return fanPhysics({
+      motorRpm: this.fan.rpm,
+      diameterCm: this.fan.diameterCm,
+      blades: this.fan.blades,
+      pitchDeg: this.fan.pitchDeg,
+    });
+  }
+
+  loop(now) {
+    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+    this.lastTime = now;
+    this.time += dt;
+    this.update(dt);
+    this.draw();
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  update(dt) {
+    const phys = this.fanPhysicsNow();
+    this.windy = phys.tipSpeed; // m/s — the honest number
+    this.fan.angle += (this.fan.rpm / 60) * TAU * dt * 0.12;
+
+    // One-dimensional wind: straight right, weakening with distance, gusty.
+    const fanY = this.groundY() - this.fanRadius() * 0.9;
+    for (const o of this.objects) {
+      if (o.gone) continue;
+      const dx = Math.max(30, o.x - this.fan.x);
+      const decay = 1 / (1 + (dx / (this.w * 0.55)) ** 2);
+      const gust = this.windy * decay * (0.85 + 0.3 * Math.sin(this.time * 2.2 + o.x * 0.02));
+
+      // Drag accel ~ v² · frontal area / mass (tuned for play, not CFD)
+      const frontal = (o.size / 32) ** 2;
+      const accel = Math.min(900, (0.55 * gust * gust * frontal) / o.mass);
+      if (accel > 0.5) {
+        o.vx += accel * dt;
+        const lift = Math.min(500, (0.25 * gust * gust * frontal) / o.mass);
+        o.vy -= lift * dt;
+        o.va += (Math.random() - 0.3) * accel * 0.05 * dt * 60;
+        o.onGround = false;
+      }
+
+      if (!o.onGround || Math.abs(o.vx) > 0.5) {
+        o.x += o.vx * dt;
+        o.y += o.vy * dt;
+        o.angle += o.va * dt;
+        o.vy += 500 * dt; // gravity
+        o.vx *= 1 - 0.6 * dt; // air drag
+        o.va *= 1 - 1.2 * dt;
+
+        const ground = this.groundY() - o.size * 0.45;
+        if (o.y >= ground) {
+          o.y = ground;
+          if (o.vy > 60) { o.vy *= -0.35; } else { o.vy = 0; o.onGround = true; o.va *= 0.6; }
+          o.vx *= 1 - 2.2 * dt; // ground friction
+          if (Math.abs(o.vx) < 4 && o.vy === 0) { o.vx = 0; o.va = 0; }
+        }
+
+        // blown off the right edge — gone
+        if (o.x > this.w + o.size) {
+          o.gone = true;
+          this.gone++;
+          if (this.audio) this.audio.coin();
+        }
+        if (o.x < -o.size) { o.x = -o.size; o.vx = Math.abs(o.vx) * 0.3; }
+      }
+
+      // wind streak particles
+      if (gust > 3 && Math.random() < Math.min(0.5, gust * 0.02)) {
+        this.particles.push({
+          x: this.fan.x + 20 + Math.random() * dx * 0.8,
+          y: fanY + (Math.random() - 0.5) * this.fanRadius() * 2.4,
+          vx: gust * 22 + 60,
+          vy: (Math.random() - 0.5) * 20,
+          life: 1,
+        });
+      }
+    }
+
+    for (const p of this.particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt * 1.6;
+    }
+    this.particles = this.particles.filter((p) => p.life > 0 && p.x < this.w + 20);
+    while (this.particles.length > 160) this.particles.shift();
+
+    if (this.audio && this.audio.ctx) {
+      this.audio.setFan({
+        outRpm: this.fan.rpm,
+        blades: this.fan.blades,
+        flowM3min: phys.flowM3min,
+        tipSpeed: this.windy,
+      });
+    }
+  }
+
+  fanRadius() {
+    return 14 + this.fan.diameterCm * 0.55; // px: 20 cm -> 25 px, 80 cm -> 58 px
+  }
+
+  // ---- drawing ----
 
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
@@ -34,228 +180,120 @@ export class TyphoonSandbox {
     this.h = rect.height;
   }
 
-  onTap(e) {
-    const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    // Cycle fan type on tap, place fan
-    const types = [
-      { size: 30, blades: 3, color: '#d97757', power: 1.0 },
-      { size: 45, blades: 5, color: '#7d9b76', power: 1.8 },
-      { size: 60, blades: 7, color: '#d9a441', power: 3.2 },
-      { size: 40, blades: 5, color: '#8a7ba8', power: 2.5, turbo: true },
-    ];
-    const type = types[this.selectedFanType % types.length];
-    this.fans.push({ x, y, ...type, angle: 0, rpm: type.turbo ? 2400 : 1200 });
-    this.selectedFanType++;
-    this.audio.place();
-  }
-
-  spawnObjects() {
-    const emojis = ['🧍', '🐕', '🐈', '🚗', '🚲', '📦', '🪑', '🏠', '🌳', '🎈'];
-    const masses = [80, 12, 8, 1200, 25, 15, 20, 5000, 200, 0.3]; // kg, rough
-    for (let i = 0; i < 18; i++) {
-      const idx = Math.floor(Math.random() * emojis.length);
-      this.objects.push({
-        x: 80 + Math.random() * (this.w - 160),
-        y: this.h * 0.55 + Math.random() * (this.h * 0.35),
-        vx: 0, vy: 0,
-        angle: 0, va: 0,
-        emoji: emojis[idx],
-        mass: masses[idx],
-        size: 24 + Math.random() * 16,
-        grounded: true,
-      });
-    }
-  }
-
-  loop(now) {
-    const dt = Math.min(0.05, (now - this.lastTime) / 1000);
-    this.lastTime = now;
-    this.time += dt;
-    this.update(dt);
-    this.draw();
-    requestAnimationFrame(this.loop);
-  }
-
-  update(dt) {
-    // Fans spin
-    for (const fan of this.fans) {
-      fan.angle += (fan.rpm / 60) * TAU * dt * 0.15;
-    }
-
-    // Wind field: each fan pushes objects away radially, force ~ power / distance²
-    this.windStrength = 0;
-    for (const obj of this.objects) {
-      let fx = 0, fy = 0, wind = 0;
-      for (const fan of this.fans) {
-        const dx = obj.x - fan.x;
-        const dy = obj.y - fan.y;
-        const dist = Math.max(40, Math.sqrt(dx * dx + dy * dy));
-        const force = (fan.power * 8000) / (dist * dist);
-        fx += (dx / dist) * force;
-        fy += (dy / dist) * force;
-        wind += force;
-      }
-      this.windStrength = Math.max(this.windStrength, wind);
-
-      // Apply wind (F = ma, but simplified: accel ~ force / mass * scale)
-      if (wind > 0.5) {
-        obj.vx += (fx / obj.mass) * 800 * dt;
-        obj.vy += (fy / obj.mass) * 400 * dt;
-        obj.va += (Math.random() - 0.5) * wind * 8 * dt;
-        obj.grounded = false;
-      }
-
-      // Gravity + ground
-      if (!obj.grounded) {
-        obj.vy += 600 * dt; // gravity
-        obj.x += obj.vx * dt;
-        obj.y += obj.vy * dt;
-        obj.angle += obj.va * dt;
-        // Drag
-        obj.vx *= 0.99;
-        obj.va *= 0.97;
-        // Ground collision
-        const ground = this.h * 0.92;
-        if (obj.y > ground) {
-          obj.y = ground;
-          obj.vy *= -0.3; // bounce
-          obj.vx *= 0.7;
-          obj.va *= 0.5;
-          if (Math.abs(obj.vy) < 20) {
-            obj.vy = 0;
-            obj.grounded = true;
-            obj.va = 0;
-          }
-        }
-        // Walls
-        if (obj.x < 20 || obj.x > this.w - 20) obj.vx *= -0.5;
-      }
-
-      // Wind particles
-      if (wind > 1 && Math.random() < wind * 0.3) {
-        const fan = this.fans.reduce((a, b) => {
-          const da = Math.hypot(obj.x - a.x, obj.y - a.y);
-          const db = Math.hypot(obj.x - b.x, obj.y - b.y);
-          return da < db ? a : b;
-        });
-        const a = Math.random() * TAU;
-        const sp = 80 + wind * 60;
-        this.particles.push({
-          x: fan.x + Math.cos(a) * 30,
-          y: fan.y + Math.sin(a) * 30,
-          vx: Math.cos(a) * sp + obj.vx * 0.3,
-          vy: Math.sin(a) * sp + obj.vy * 0.3,
-          life: 1,
-        });
-      }
-    }
-
-    // Particles
-    for (const p of this.particles) {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt * 1.5;
-    }
-    this.particles = this.particles.filter((p) => p.life > 0);
-    while (this.particles.length > 200) this.particles.shift();
-
-    // Audio: whoosh volume tracks wind
-    if (this.audio.ctx) {
-      this.audio.setFan({
-        outRpm: this.windStrength * 200,
-        blades: 5,
-        flowM3min: this.windStrength * 2,
-        tipSpeed: this.windStrength * 10,
-      });
-    }
-  }
-
   draw() {
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.w, this.h);
+    const gy = this.groundY();
 
-    // Sky gradient
+    // sky darkens as the wind rises
     const grad = ctx.createLinearGradient(0, 0, 0, this.h);
-    grad.addColorStop(0, '#87ceeb');
-    grad.addColorStop(0.7, '#e0f4ff');
-    grad.addColorStop(1, '#c8e6c9');
+    const storm = Math.min(1, this.windy / 60);
+    grad.addColorStop(0, storm > 0.5 ? '#7a8fa6' : '#aee1f9');
+    grad.addColorStop(1, storm > 0.5 ? '#c9d6e2' : '#eef8ff');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, this.w, this.h);
 
-    // Ground
-    ctx.fillStyle = '#8bc34a';
-    ctx.fillRect(0, this.h * 0.92, this.w, this.h * 0.08);
+    // ground
+    ctx.fillStyle = '#9fbf87';
+    ctx.fillRect(0, gy, this.w, this.h - gy);
+    ctx.strokeStyle = 'rgba(31,30,29,0.15)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(this.w, gy);
+    ctx.stroke();
 
-    // Wind particles
+    // wind streaks
     ctx.save();
     ctx.lineCap = 'round';
     for (const p of this.particles) {
-      ctx.globalAlpha = p.life * 0.4;
-      ctx.strokeStyle = '#fff';
+      ctx.globalAlpha = Math.max(0, p.life) * 0.45;
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
+      ctx.lineTo(p.x - p.vx * 0.07, p.y - p.vy * 0.07);
       ctx.stroke();
     }
     ctx.restore();
 
-    // Fans
-    for (const fan of this.fans) {
-      ctx.save();
-      ctx.translate(fan.x, fan.y);
-      // Base
-      ctx.fillStyle = '#666';
-      ctx.fillRect(-fan.size * 0.3, fan.size * 0.4, fan.size * 0.6, fan.size * 0.15);
-      // Blades
-      ctx.rotate(fan.angle);
-      ctx.fillStyle = fan.color;
-      for (let i = 0; i < fan.blades; i++) {
-        ctx.save();
-        ctx.rotate((i / fan.blades) * TAU);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(fan.size * 0.4, -fan.size * 0.15, fan.size * 0.45, 0);
-        ctx.quadraticCurveTo(fan.size * 0.4, fan.size * 0.15, 0, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
-      // Hub
+    // THE one fan (side view)
+    const R = this.fanRadius();
+    const fx = this.fan.x;
+    const fy = gy - R * 0.9;
+    // stand
+    ctx.strokeStyle = '#6e6a63';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx, gy);
+    ctx.stroke();
+    ctx.fillStyle = '#6e6a63';
+    ctx.beginPath();
+    ctx.ellipse(fx, gy, R * 0.5, 6, 0, 0, TAU);
+    ctx.fill();
+    // blades
+    ctx.save();
+    ctx.translate(fx, fy);
+    const blur = this.fan.rpm > 600;
+    if (blur) {
+      ctx.globalAlpha = 0.28;
       ctx.beginPath();
-      ctx.arc(0, 0, fan.size * 0.12, 0, TAU);
-      ctx.fillStyle = '#333';
+      ctx.ellipse(0, 0, R * 0.28, R, 0, 0, TAU);
+      ctx.fillStyle = '#d97757';
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    const nBlades = blur ? 2 : 3;
+    for (let i = 0; i < nBlades; i++) {
+      const a = this.fan.angle + (i / nBlades) * TAU;
+      ctx.save();
+      ctx.scale(0.25, 1); // squash: side view of a spinning disc
+      ctx.beginPath();
+      ctx.ellipse(0, 0, R * 0.18, R * (0.55 + 0.45 * Math.abs(Math.sin(a))), 0, 0, TAU);
+      ctx.fillStyle = '#d97757';
+      ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(a));
       ctx.fill();
       ctx.restore();
     }
+    ctx.restore();
+    // hub
+    ctx.beginPath();
+    ctx.arc(fx, fy, 7, 0, TAU);
+    ctx.fillStyle = '#35322d';
+    ctx.fill();
 
-    // Objects (emoji)
+    // objects
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const obj of this.objects) {
+    for (const o of this.objects) {
+      if (o.gone) continue;
       ctx.save();
-      ctx.translate(obj.x, obj.y);
-      ctx.rotate(obj.angle);
-      ctx.font = `${obj.size}px system-ui`;
-      ctx.fillText(obj.emoji, 0, 0);
+      ctx.translate(o.x, o.y);
+      ctx.rotate(o.angle);
+      ctx.font = `${o.size}px system-ui`;
+      ctx.fillText(o.emoji, 0, 0);
       ctx.restore();
     }
 
-    // HUD
-    ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    ctx.fillRect(10, 10, 200, 60);
-    ctx.fillStyle = '#fff';
+    // HUD — real numbers from the engine
+    const phys = this.fanPhysicsNow();
+    ctx.fillStyle = 'rgba(31,30,29,0.75)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(10, 10, 224, 76, 12);
+    else ctx.rect(10, 10, 224, 76);
+    ctx.fill();
+    ctx.fillStyle = '#faf9f5';
     ctx.font = 'bold 14px system-ui';
     ctx.textAlign = 'left';
-    ctx.fillText(`Fans: ${this.fans.length}`, 20, 30);
-    ctx.fillText(`Wind: ${(this.windStrength * 10).toFixed(0)} km/h`, 20, 50);
-    ctx.font = '11px system-ui';
-    ctx.fillText('Tap to place fans', 20, 65);
+    ctx.fillText(`💨 Wind: ${Math.round(this.windy * 3.6)} km/h`, 22, 31);
+    ctx.font = '12px system-ui';
+    ctx.fillText(`⚡ Fan power: ${Math.round(phys.powerW)} W · 🌀 ${this.fan.diameterCm} cm @ ${this.fan.rpm} rpm`, 22, 51);
+    ctx.fillText(`🌪️ Blown away: ${this.gone}/${OBJECTS.length}`, 22, 70);
   }
 
   destroy() {
-    // Cleanup if needed
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener('resize', this._onResize);
+    if (this.audio) this.audio.stopFan();
   }
 }

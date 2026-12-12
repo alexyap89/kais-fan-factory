@@ -229,30 +229,41 @@ export class Game {
     const wrap = document.createElement('main');
     wrap.className = 'level';
     wrap.innerHTML = `
-      <p class="brief">Place fans and watch the wind blow things away! Tap anywhere to drop a fan. Different fan types cycle automatically — small, medium, large, turbo. Heavier objects (cars, houses) need more wind.</p>
-      <div class="stage-wrap" style="height:70vh"><canvas id="typhoon-canvas"></canvas></div>
+      <p class="brief">One fan. One wind. Everything in its path. Slide the speed and the size, and watch what the wind can carry — balloons first, houses last. Wind speed is the real blade tip speed, so the numbers are honest.</p>
+      <div class="stage-wrap" style="height:50vh"><canvas id="typhoon-canvas"></canvas></div>
+      <div class="controls" id="typhoon-controls">
+        <label class="slider-row">
+          <span class="slider-label">Fan speed: <b id="tv-rpm">1000 RPM</b></span>
+          <input type="range" id="ts-rpm" min="200" max="2400" step="20" value="1000" aria-label="Fan speed">
+        </label>
+        <label class="slider-row">
+          <span class="slider-label">Fan size: <b id="tv-size">40 cm</b></span>
+          <input type="range" id="ts-size" min="20" max="80" step="5" value="40" aria-label="Fan size">
+        </label>
+      </div>
       <div class="level-actions">
-        <button class="big-btn secondary" id="clear-btn">🗑️ Clear All Fans</button>
-        <button class="big-btn secondary" id="reset-btn">🔄 Reset Objects</button>
+        <button class="big-btn secondary" id="reset-btn">🔄 Put everything back</button>
       </div>`;
     this.app.appendChild(wrap);
 
     const canvas = $('#typhoon-canvas', wrap);
     const sandbox = new TyphoonSandbox(canvas, this.audio);
 
-    $('#clear-btn', wrap).onclick = () => {
-      sandbox.fans = [];
-      this.audio.click();
-      this.toast('All fans cleared');
-    };
+    $('#ts-rpm', wrap).addEventListener('input', (e) => {
+      sandbox.setSpeed(+e.target.value);
+      $('#tv-rpm', wrap).textContent = `${e.target.value} RPM`;
+    });
+    $('#ts-size', wrap).addEventListener('input', (e) => {
+      sandbox.setSize(+e.target.value);
+      $('#tv-size', wrap).textContent = `${e.target.value} cm`;
+    });
     $('#reset-btn', wrap).onclick = () => {
-      sandbox.objects = [];
-      sandbox.spawnObjects();
+      sandbox.resetObjects();
       this.audio.click();
-      this.toast('Objects reset');
+      this.toast('Everything is back. Make it windier.');
     };
 
-    this.screen = () => { sandbox.destroy(); this.audio.stopFan(); };
+    this.screen = () => { sandbox.destroy(); };
   }
 
   // ------------------------------------------------------------- shop ----
