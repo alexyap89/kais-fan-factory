@@ -37,6 +37,7 @@ export const LEVELS = [
   // ---------------- Chapter 1: Build ----------------
   {
     id: 'c1-l1', chapter: 1, type: 'build', title: 'First Fan',
+    fanStyle: { shape: 'round', color: '#d97757', accent: '#e8a080' },
     brief: 'Kai wants a fan for his desk. Build one: base, motor, blades, cage. Then find the speed that moves the most air!',
     assembly: ['base', 'motor', 'blades', 'cage'],
     fixed: { diameterCm: 30, blades: 3, pitchDeg: 20 },
@@ -51,6 +52,7 @@ export const LEVELS = [
   },
   {
     id: 'c1-l2', chapter: 1, type: 'build', title: 'Bigger Breeze',
+    fanStyle: { shape: 'swept', color: '#7d9b76', accent: '#a3b89e' },
     brief: 'The cat is hot! Build a 40 cm fan and find the speed that moves the most air — without melting the motor.',
     assembly: ['base', 'motor', 'blades', 'cage'],
     fixed: { diameterCm: 40, blades: 5, pitchDeg: 25 },
@@ -66,6 +68,7 @@ export const LEVELS = [
   },
   {
     id: 'c1-l3', chapter: 1, type: 'build', title: 'Pitch Perfect',
+    fanStyle: { shape: 'angular', color: '#d9a441', accent: '#e8c47a' },
     brief: 'Try different blade angles. Steeper pushes more air but costs power. Find the sweet spot.',
     assembly: ['base', 'motor', 'blades', 'cage'],
     fixed: { diameterCm: 40, blades: 5 },
@@ -81,6 +84,7 @@ export const LEVELS = [
   },
   {
     id: 'c1-l4', chapter: 1, type: 'build', title: 'Quiet Storm',
+    fanStyle: { shape: 'round', color: '#6e8ca0', accent: '#9bb3c4' },
     brief: 'Kai is reading. Build a fan that moves LOTS of air but stays under 50 dB. Hint: slow and steady wins.',
     assembly: ['base', 'motor', 'blades', 'cage'],
     fixed: { diameterCm: 40, blades: 5 },
@@ -98,6 +102,7 @@ export const LEVELS = [
   // ---------------- Chapter 2: Gears ----------------
   {
     id: 'c2-l1', chapter: 2, type: 'gear', title: 'Slow and Strong',
+    fanStyle: { shape: 'swept', color: '#8a7ba8', accent: '#b0a3c4' },
     brief: 'The windmill needs 300-600 RPM. The motor is 1200. Use gears to slow it down!',
     motorRpm: 1200, pegCount: 2, teeth: [12, 16, 24, 32],
     target: { outRpmMin: 300, outRpmMax: 600 },
@@ -110,6 +115,7 @@ export const LEVELS = [
   },
   {
     id: 'c2-l2', chapter: 2, type: 'gear', title: 'Fast and Furry',
+    fanStyle: { shape: 'angular', color: '#b5654a', accent: '#cc8e78' },
     brief: 'Now SPEED IT UP: the toy needs 2000-3000 RPM from the 1200 RPM motor.',
     motorRpm: 1200, pegCount: 2, teeth: [8, 12, 16, 24],
     target: { outRpmMin: 2000, outRpmMax: 3000 },
@@ -122,6 +128,7 @@ export const LEVELS = [
   },
   {
     id: 'c2-l3', chapter: 2, type: 'gear', title: 'Idler Trick',
+    fanStyle: { shape: 'round', color: '#4a7c6f', accent: '#7aa699' },
     brief: 'Three pegs. One is a trap! An idler gear does not change speed. Make exactly 600 RPM.',
     motorRpm: 1200, pegCount: 3, teeth: [12, 16, 20, 24, 32],
     target: { outRpmMin: 580, outRpmMax: 620 },
@@ -134,6 +141,7 @@ export const LEVELS = [
   },
   {
     id: 'c2-l4', chapter: 2, type: 'gear', title: 'Double Down',
+    fanStyle: { shape: 'swept', color: '#c47a5a', accent: '#d9a080' },
     brief: 'Three pegs. Stack two gears on the middle peg (compound!) and multiply the slowdown. Target: about 170 RPM.',
     motorRpm: 1200, pegCount: 3, teeth: [12, 16, 20, 24, 32],
     allowStack: true,
@@ -147,6 +155,7 @@ export const LEVELS = [
   },
   {
     id: 'c2-l5', chapter: 2, type: 'gear', title: 'Gearbox Boss',
+    fanStyle: { shape: 'angular', color: '#5a7a8a', accent: '#8aa3b0' },
     brief: 'Build a full gearbox: 4 pegs, stack allowed, land anywhere in 250-350 RPM. Think in stages!',
     motorRpm: 1200, pegCount: 4, teeth: [8, 12, 16, 20, 24, 32],
     allowStack: true,
@@ -161,6 +170,7 @@ export const LEVELS = [
   // ---------------- Chapter 3: Wind works ----------------
   {
     id: 'c3-l1', chapter: 3, type: 'wind', title: 'Cool the Room',
+    fanStyle: { shape: 'round', color: '#d97757', accent: '#e8a080' },
     brief: 'The room is 32°C. Push lots of air through it without melting the motor. Needs 50 cm blades — check the Shop if you do not have them!',
     requires: 'blade-50',
     fixed: { diameterCm: 50, blades: 5, pitchDeg: 25 },
@@ -175,6 +185,7 @@ export const LEVELS = [
   },
   {
     id: 'c3-l2', chapter: 3, type: 'wind', title: 'Turbo Test',
+    fanStyle: { shape: 'swept', color: '#7d9b76', accent: '#a3b89e' },
     brief: 'Prove fan law #3: speed costs power CUBED. Move as much air as you can while staying under the power cap!',
     fixed: { diameterCm: 30, blades: 3, pitchDeg: 20 },
     motorRpm: 1500,
@@ -188,6 +199,7 @@ export const LEVELS = [
   },
   {
     id: 'c3-l3', chapter: 3, type: 'wind', title: 'Blade Lab',
+    fanStyle: { shape: 'angular', color: '#d9a441', accent: '#e8c47a' },
     brief: 'Pick your blade count (3-7) and pitch (10-40°). Most air per watt wins the gold star.',
     bladeSlider: { min: 3, max: 7 },
     pitchSlider: { min: 10, max: 40 },
@@ -203,6 +215,7 @@ export const LEVELS = [
   },
   {
     id: 'c3-l4', chapter: 3, type: 'wind', title: 'Wind Farm Boss',
+    fanStyle: { shape: 'round', color: '#1f1e1d', accent: '#4a4845' },
     brief: 'FINAL CHALLENGE: 5 m³/min of air, quietly (under 55 dB) and efficiently (under 200 W). Needs 60 cm blades — the Shop has them. You got this, Kai.',
     requires: 'blade-60',
     bladeSlider: { min: 3, max: 7 },

@@ -491,6 +491,7 @@ export class Game {
         diameterCm: state.diameterCm, blades: state.blades, pitchDeg: state.pitch,
         angle: state.angle, gold: this.save.owned.includes('paint-gold'),
         placed: isBuild ? state.placed : null, outRpm: spinning ? phys.outRpm : 0,
+        fanStyle: level.fanStyle,
       });
       if (spinning) {
         particles.emit(geo.cx, geo.cy, geo.R, phys.flowM3min, dt);

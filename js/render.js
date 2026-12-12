@@ -321,8 +321,48 @@ export function drawGearTrain(ctx, width, height, state) {
 
 // --------------------------------------------------------------- fan ------
 
+// Blade shape variants: each level can specify a shape that changes how the
+// blades are drawn. 'round' = classic curved, 'swept' = swept-back aerodynamic,
+// 'angular' = sharp-edged industrial.
+function drawBlades(ctx, R, n, angle, pitchDeg, color, shape) {
+  const pitchW = 0.18 + 0.5 * Math.sin((pitchDeg * Math.PI) / 180);
+  for (let i = 0; i < n; i++) {
+    const a = angle + (i / n) * TAU;
+    ctx.save();
+    ctx.rotate(a);
+    ctx.beginPath();
+    if (shape === 'angular') {
+      // sharp-edged industrial blades
+      ctx.moveTo(0, 0);
+      ctx.lineTo(R * 0.85, -R * pitchW * 0.9);
+      ctx.lineTo(R * 0.92, 0);
+      ctx.lineTo(R * 0.85, R * pitchW * 0.3);
+      ctx.closePath();
+    } else if (shape === 'swept') {
+      // swept-back aerodynamic curve
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(R * 0.6, -R * pitchW * 1.1, R * 0.88, -R * pitchW * 0.2);
+      ctx.quadraticCurveTo(R * 0.65, R * pitchW * 0.35, 0, 0);
+      ctx.closePath();
+    } else {
+      // round — classic curved blade (default)
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(R * 0.5, -R * pitchW, R * 0.92, -R * pitchW * 0.35);
+      ctx.quadraticCurveTo(R * 0.55, R * pitchW * 0.25, 0, 0);
+      ctx.closePath();
+    }
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(31,30,29,0.2)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 export function drawFan(ctx, width, height, state) {
   const { diameterCm, blades, pitchDeg, angle, gold, placed } = state;
+  const style = state.fanStyle || { shape: 'round', color: '#d97757', accent: '#e8a080' };
   const cx = width / 2;
   const cy = height * 0.44;
   const maxR = Math.min(width, height) * 0.34;
@@ -333,9 +373,9 @@ export function drawFan(ctx, width, height, state) {
   const hasBlades = !placed || placed.includes('blades');
   const hasCage = !placed || placed.includes('cage');
 
-  // base + pole
+  // base + pole — accent color from style
   if (hasBase) {
-    ctx.fillStyle = gold ? '#d9a441' : '#8a8178';
+    ctx.fillStyle = gold ? '#d9a441' : style.accent;
     roundRect(ctx, cx - R * 0.55, cy + R + 26, R * 1.1, 16, 8);
     ctx.fill();
     ctx.fillRect(cx - 7, cy + R * 0.2, 14, R + 14);
@@ -347,11 +387,11 @@ export function drawFan(ctx, width, height, state) {
     ctx.save();
     ctx.translate(cx, cy);
     if (blur) {
-      // motion-blur disc
+      // motion-blur disc — use accent color
       ctx.globalAlpha = 0.25;
       ctx.beginPath();
       ctx.arc(0, 0, R * 0.92, 0, TAU);
-      ctx.fillStyle = gold ? '#ecd28f' : '#ebc9b6';
+      ctx.fillStyle = gold ? '#ecd28f' : style.accent;
       ctx.fill();
       ctx.globalAlpha = 1;
     }
@@ -359,23 +399,8 @@ export function drawFan(ctx, width, height, state) {
     const ghost = blur ? 3 : 1;
     for (let g = 0; g < ghost; g++) {
       ctx.globalAlpha = g === 0 ? 1 : 0.18;
-      for (let i = 0; i < n; i++) {
-        const a = angle + (i / n) * TAU + g * 0.22;
-        ctx.save();
-        ctx.rotate(a);
-        const pitchW = 0.18 + 0.5 * Math.sin((pitchDeg * Math.PI) / 180);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(R * 0.5, -R * pitchW, R * 0.92, -R * pitchW * 0.35);
-        ctx.quadraticCurveTo(R * 0.55, R * pitchW * 0.25, 0, 0);
-        ctx.closePath();
-        ctx.fillStyle = gold ? '#d9a441' : '#d97757';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(31,30,29,0.2)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.restore();
-      }
+      const bladeColor = gold ? '#d9a441' : style.color;
+      drawBlades(ctx, R, n, angle + g * 0.22, pitchDeg, bladeColor, style.shape);
     }
     ctx.restore();
   }
