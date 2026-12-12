@@ -1,0 +1,220 @@
+// Kai's Fan Factory — content as data. Levels, facts, shop. No logic here.
+
+export const FACTS = {
+  motor: 'A motor spins at a set speed called RPM — revolutions per minute. One revolution = one full spin!',
+  blades: 'Fan blades are really tiny wings. They push air backwards, so the air rushes forwards. Newton said every push has a push back!',
+  cage: 'The cage (grille) keeps fingers, hair and toys safe. Never put a fork in a spinning fan — even unplugged it can hurt.',
+  base: 'A heavy base stops the fan walking across the table. Wide and low = more stable. Same reason ships have heavy keels.',
+  gearSmall: 'A small gear turning a big gear makes the big gear SLOWER but STRONGER. That is why bikes have low gears for hills.',
+  gearBig: 'A big gear turning a small gear makes it FASTER but WEAKER. Low gear up a hill, high gear on the flat!',
+  idler: 'A gear squeezed between two others is an idler — it just passes the spin along. It does NOT change the speed!',
+  compound: 'Two gears stacked on the same shaft spin together. Stack them and the speeds MULTIPLY — that is how gearboxes get big ranges.',
+  direction: 'Every mesh between two gears flips the spin direction. Two meshes = same direction. Three = flipped!',
+  flowSpeed: 'Fan law #1: double the speed and you move double the air. Simple!',
+  flowSize: 'Fan law #2: a blade twice as wide sweeps FOUR times the area (2 x 2 = 4). Big fans move tons of air slowly.',
+  powerLaw: 'Fan law #3: power grows with the CUBE of speed. Double the speed = EIGHT times the power. Fast fans guzzle energy!',
+  tipSpeed: 'The blade tip travels the whole circle every spin. Big fan, slow spin = quiet. Small fan, fast spin = whiry and loud.',
+  noise: 'Most fan noise is the blades slapping the air. More blades = smoother but not always quieter. Slow and big wins.',
+  pitch: 'Blade angle is called pitch. Flat blades push almost no air. Steeper blades push more air but the motor works harder.',
+  efficiency: 'Engineers measure efficiency: how much air you get per watt. A big slow fan can be 3x more efficient than a small fast one.',
+  cfm: ' Americans count air in CFM — cubic feet per minute. We count in cubic metres. A strong home fan moves about 30 m³ of air every minute!',
+  windmill: 'Windmills and wind turbines are fans running backwards — the wind spins them and they make electricity.',
+};
+
+// Levels. type: 'build' (assembly + tune), 'gear' (build a train to hit target),
+// 'wind' (free-ish sandbox with a challenge goal).
+export const LEVELS = [
+  // ---------------- Chapter 1: Build ----------------
+  {
+    id: 'c1-l1', chapter: 1, type: 'build', title: 'First Fan',
+    brief: 'Kai wants a fan for his desk. Build one: base, motor, blades, cage. Then try the speed!',
+    assembly: ['base', 'motor', 'blades', 'cage'],
+    fixed: { diameterCm: 30, blades: 3, pitchDeg: 20 },
+    motorRpm: 900,
+    speedSlider: { min: 600, max: 1400 },
+    stars: [
+      { flowMin: 0.25 },
+      { flowMin: 0.4 },
+      { flowMin: 0.55 },
+    ],
+    factAfter: 'base',
+  },
+  {
+    id: 'c1-l2', chapter: 1, type: 'build', title: 'Bigger Breeze',
+    brief: 'The cat is hot! Build a 40 cm fan and find the speed that moves the most air — without melting the motor.',
+    assembly: ['base', 'motor', 'blades', 'cage'],
+    fixed: { diameterCm: 40, blades: 5, pitchDeg: 25 },
+    motorRpm: 1200,
+    speedSlider: { min: 300, max: 1500 },
+    stars: [
+      { flowMin: 1.0, powerMax: 90 },
+      { flowMin: 1.4, powerMax: 70 },
+      { flowMin: 1.7, powerMax: 55 },
+    ],
+    factAfter: 'flowSize',
+  },
+  {
+    id: 'c1-l3', chapter: 1, type: 'build', title: 'Pitch Perfect',
+    brief: 'Try different blade angles. Steeper pushes more air but costs power. Find the sweet spot.',
+    assembly: ['base', 'motor', 'blades', 'cage'],
+    fixed: { diameterCm: 40, blades: 5 },
+    pitchSlider: { min: 10, max: 40 },
+    motorRpm: 1100,
+    stars: [
+      { flowMin: 1.2, powerMax: 80 },
+      { flowMin: 1.6, powerMax: 65 },
+      { flowMin: 1.9, powerMax: 55 },
+    ],
+    factAfter: 'pitch',
+  },
+  {
+    id: 'c1-l4', chapter: 1, type: 'build', title: 'Quiet Storm',
+    brief: 'Kai is reading. Build a fan that moves LOTS of air but stays under 50 dB. Hint: slow and steady wins.',
+    assembly: ['base', 'motor', 'blades', 'cage'],
+    fixed: { diameterCm: 40, blades: 5 },
+    pitchSlider: { min: 10, max: 40 },
+    motorRpm: 800,
+    speedSlider: { min: 200, max: 1400 },
+    stars: [
+      { flowMin: 1.5, noiseMax: 52 },
+      { flowMin: 1.8, noiseMax: 50 },
+      { flowMin: 1.45, noiseMax: 48 },
+    ],
+    factAfter: 'noise',
+  },
+  // ---------------- Chapter 2: Gears ----------------
+  {
+    id: 'c2-l1', chapter: 2, type: 'gear', title: 'Slow and Strong',
+    brief: 'The windmill needs 300-600 RPM. The motor is 1200. Use gears to slow it down!',
+    motorRpm: 1200, pegCount: 2, teeth: [12, 16, 24, 32],
+    target: { outRpmMin: 300, outRpmMax: 600 },
+    stars: [
+      { outRpmMin: 300, outRpmMax: 600 },
+      { outRpmMin: 380, outRpmMax: 500 },
+      { outRpmMin: 420, outRpmMax: 460 },
+    ],
+    factAfter: 'gearSmall',
+  },
+  {
+    id: 'c2-l2', chapter: 2, type: 'gear', title: 'Fast and Furry',
+    brief: 'Now SPEED IT UP: the toy needs 2000-3000 RPM from the 1200 RPM motor.',
+    motorRpm: 1200, pegCount: 2, teeth: [8, 12, 16, 24],
+    target: { outRpmMin: 2000, outRpmMax: 3000 },
+    stars: [
+      { outRpmMin: 2000, outRpmMax: 3000 },
+      { outRpmMin: 2200, outRpmMax: 2700 },
+      { outRpmMin: 2350, outRpmMax: 2550 },
+    ],
+    factAfter: 'gearBig',
+  },
+  {
+    id: 'c2-l3', chapter: 2, type: 'gear', title: 'Idler Trick',
+    brief: 'Three pegs. One is a trap! An idler gear does not change speed. Make exactly 600 RPM.',
+    motorRpm: 1200, pegCount: 3, teeth: [12, 16, 20, 24, 32],
+    target: { outRpmMin: 580, outRpmMax: 620 },
+    stars: [
+      { outRpmMin: 580, outRpmMax: 620 },
+      { outRpmMin: 595, outRpmMax: 605 },
+      { outRpmMin: 599, outRpmMax: 601 },
+    ],
+    factAfter: 'idler',
+  },
+  {
+    id: 'c2-l4', chapter: 2, type: 'gear', title: 'Double Down',
+    brief: 'Three pegs. Stack two gears on the middle peg (compound!) and multiply the slowdown. Target: about 170 RPM.',
+    motorRpm: 1200, pegCount: 3, teeth: [12, 16, 20, 24, 32],
+    allowStack: true,
+    target: { outRpmMin: 155, outRpmMax: 185 },
+    stars: [
+      { outRpmMin: 155, outRpmMax: 185 },
+      { outRpmMin: 163, outRpmMax: 175 },
+      { outRpmMin: 167, outRpmMax: 171 },
+    ],
+    factAfter: 'compound',
+  },
+  {
+    id: 'c2-l5', chapter: 2, type: 'gear', title: 'Gearbox Boss',
+    brief: 'Build a full gearbox: 4 pegs, stack allowed, land anywhere in 250-350 RPM. Think in stages!',
+    motorRpm: 1200, pegCount: 4, teeth: [8, 12, 16, 20, 24, 32],
+    allowStack: true,
+    target: { outRpmMin: 250, outRpmMax: 350 },
+    stars: [
+      { outRpmMin: 250, outRpmMax: 350 },
+      { outRpmMin: 280, outRpmMax: 320 },
+      { outRpmMin: 295, outRpmMax: 305 },
+    ],
+    factAfter: 'direction',
+  },
+  // ---------------- Chapter 3: Wind works ----------------
+  {
+    id: 'c3-l1', chapter: 3, type: 'wind', title: 'Cool the Room',
+    brief: 'The room is 32°C. Push lots of air through it without melting the motor. Needs 50 cm blades — check the Shop if you do not have them!',
+    requires: 'blade-50',
+    fixed: { diameterCm: 50, blades: 5, pitchDeg: 25 },
+    motorRpm: 1000,
+    speedSlider: { min: 200, max: 1800 },
+    stars: [
+      { flowMin: 2.0, powerMax: 80 },
+      { flowMin: 2.4, powerMax: 110 },
+      { flowMin: 2.6, powerMax: 130 },
+    ],
+    factAfter: 'powerLaw',
+  },
+  {
+    id: 'c3-l2', chapter: 3, type: 'wind', title: 'Turbo Test',
+    brief: 'Prove fan law #3: speed costs power CUBED. Move as much air as you can while staying under the power cap!',
+    fixed: { diameterCm: 30, blades: 3, pitchDeg: 20 },
+    motorRpm: 1500,
+    speedSlider: { min: 500, max: 2400 },
+    stars: [
+      { flowMin: 0.5, powerMax: 15 },
+      { flowMin: 0.7, powerMax: 35 },
+      { flowMin: 0.85, powerMax: 60 },
+    ],
+    factAfter: 'tipSpeed',
+  },
+  {
+    id: 'c3-l3', chapter: 3, type: 'wind', title: 'Blade Lab',
+    brief: 'Pick your blade count (3-7) and pitch (10-40°). Most air per watt wins the gold star.',
+    bladeSlider: { min: 3, max: 7 },
+    pitchSlider: { min: 10, max: 40 },
+    fixed: { diameterCm: 40 },
+    motorRpm: 1000,
+    speedSlider: { min: 300, max: 1600 },
+    stars: [
+      { flowMin: 2.0, powerMax: 75 },
+      { flowMin: 2.5, powerMax: 65 },
+      { flowMin: 2.9, powerMax: 60 },
+    ],
+    factAfter: 'efficiency',
+  },
+  {
+    id: 'c3-l4', chapter: 3, type: 'wind', title: 'Wind Farm Boss',
+    brief: 'FINAL CHALLENGE: 5 m³/min of air, quietly (under 55 dB) and efficiently (under 200 W). Needs 60 cm blades — the Shop has them. You got this, Kai.',
+    requires: 'blade-60',
+    bladeSlider: { min: 3, max: 7 },
+    pitchSlider: { min: 10, max: 40 },
+    fixed: { diameterCm: 60 },
+    motorRpm: 700,
+    speedSlider: { min: 200, max: 1500 },
+    stars: [
+      { flowMin: 4.2, noiseMax: 55, powerMax: 160 },
+      { flowMin: 4.6, noiseMax: 55, powerMax: 180 },
+      { flowMin: 5.0, noiseMax: 55, powerMax: 200 },
+    ],
+    factAfter: 'windmill',
+  },
+];
+
+export const CHAPTERS = {
+  1: { name: 'Build Bench', color: '#ff8a3d' },
+  2: { name: 'Gear Lab', color: '#4dc9ff' },
+  3: { name: 'Wind Works', color: '#7de37d' },
+};
+
+export const SHOP = [
+  { id: 'blade-50', name: '50 cm blades', cost: 60, desc: 'Sweeps more air. Unlocks in Wind Lab.' },
+  { id: 'blade-60', name: '60 cm blades', cost: 120, desc: 'Huge and slow = king of efficiency.' },
+  { id: 'motor-turbo', name: 'Turbo motor', cost: 100, desc: 'Unlocks 2400 RPM in sandboxes.' },
+  { id: 'paint-gold', name: 'Gold paint', cost: 40, desc: 'Because fans should be gold.' },
+];

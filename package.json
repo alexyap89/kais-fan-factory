@@ -1,0 +1,11 @@
+{
+  "name": "kais-fan-factory",
+  "version": "1.0.0",
+  "description": "Kai's Fan Factory — build fans, learn gears, chase the breeze. A zero-dependency browser game.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "lint": "node tools/lint.js"
+  },
+  "license": "MIT"
+}
